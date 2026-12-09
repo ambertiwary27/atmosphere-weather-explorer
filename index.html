@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atmosphere — Weather &amp; Air Quality</title>
+  <meta name="description" content="Weather conditions, 24-hour forecast, 7-day outlook, and air quality powered by Open-Meteo." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+      </svg>
+      <span class="brand-name">Atmosphere</span>
+    </div>
+
+    <div class="search-wrap" role="search">
+      <div class="search-box">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input
+          id="city-search"
+          type="text"
+          placeholder="Search city…"
+          autocomplete="off"
+          aria-label="Search city"
+        />
+        <button id="geo-btn" class="icon-btn" title="Use current location" aria-label="Use current location">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>
+            <circle cx="12" cy="12" r="8"/>
+          </svg>
+        </button>
+      </div>
+      <ul id="search-results" class="search-dropdown hidden" role="listbox"></ul>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="unit-toggle" role="group" aria-label="Temperature unit">
+        <button id="unit-c" class="unit-btn active" data-unit="C">°C</button>
+        <button id="unit-f" class="unit-btn" data-unit="F">°F</button>
+      </div>
+      <button id="refresh-btn" class="icon-pill" title="Refresh data" aria-label="Refresh data">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>
+        </svg>
+      </button>
+      <button id="theme-btn" class="icon-pill" title="Switch color theme" aria-label="Switch color theme">
+        <svg id="theme-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <nav class="favorites-bar" aria-label="Saved cities">
+    <div class="favorites-scroll" id="favorites-list"></div>
+  </nav>
+
+  <main class="dashboard" id="dashboard">
+    <div id="status-banner" class="status-banner hidden" role="status" aria-live="polite"></div>
+
+    <!-- Top Row: Current Conditions + Sun & Daylight -->
+    <section class="grid-top">
+      <article class="panel hero-card" id="hero-card">
+        <div class="hero-header">
+          <div>
+            <div class="location-row">
+              <h1 id="city-name">Loading</h1>
+              <button id="fav-toggle-btn" class="fav-btn" title="Save city" aria-label="Save city">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                </svg>
+              </button>
+            </div>
+            <p id="city-meta" class="muted">Fetching station data</p>
+          </div>
+          <div class="station-tick" id="local-time">--:--</div>
+        </div>
+
+        <div class="hero-main">
+          <div class="hero-temp-wrap">
+            <div id="hero-icon" class="hero-icon" aria-hidden="true"></div>
+            <div>
+              <div id="hero-temp" class="hero-temp">--°</div>
+              <div id="hero-condition" class="hero-condition">--</div>
+            </div>
+          </div>
+          <p id="hero-takeaway" class="hero-takeaway">Loading local conditions…</p>
+        </div>
+
+        <div class="hero-stats-row">
+          <div class="hero-stat">
+            <span class="muted">Feels like</span>
+            <strong id="feels-like">--°</strong>
+          </div>
+          <div class="hero-stat">
+            <span class="muted">High / Low</span>
+            <strong id="hi-lo">--° / --°</strong>
+          </div>
+          <div class="hero-stat">
+            <span class="muted">Rain today</span>
+            <strong id="precip-today">-- mm</strong>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel sun-card">
+        <div class="section-head">
+          <h2>Sun &amp; daylight</h2>
+          <span id="daylight-duration" class="station-tick">--</span>
+        </div>
+        <div class="sun-arc-wrap">
+          <svg id="sun-arc-svg" viewBox="0 0 260 124" class="sun-arc-svg" aria-label="Sun position arc">
+            <line x1="20" y1="104" x2="240" y2="104" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 3" />
+            <path d="M 30 104 A 100 84 0 0 1 230 104" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="round" />
+            <path id="sun-arc-progress" d="M 30 104 A 100 84 0 0 1 230 104" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" />
+            <circle id="sun-dot" cx="130" cy="20" r="6" fill="var(--accent)" stroke="var(--surface)" stroke-width="2" />
+          </svg>
+        </div>
+        <div class="sun-times">
+          <div>
+            <span class="muted">Sunrise</span>
+            <strong id="sunrise-time">--:--</strong>
+          </div>
+          <div class="text-right">
+            <span class="muted">Sunset</span>
+            <strong id="sunset-time">--:--</strong>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Atmospheric Metrics Ledger -->
+    <section class="panel metrics-ledger" aria-label="Atmospheric metrics">
+      <div class="metric-cell">
+        <div class="metric-label">UV index</div>
+        <div class="metric-value" id="uv-value">--</div>
+        <div class="metric-sub" id="uv-badge">--</div>
+      </div>
+
+      <div class="metric-cell">
+        <div class="metric-label">Wind &amp; gusts</div>
+        <div class="wind-row">
+          <div>
+            <div class="metric-value" id="wind-speed">--</div>
+            <div class="metric-sub" id="wind-gusts">Gusts --</div>
+          </div>
+          <div class="compass" title="Wind direction">
+            <span class="compass-n">N</span>
+            <svg id="wind-arrow" class="compass-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>
+            </svg>
+            <span id="wind-dir-label" class="compass-deg">--</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="metric-cell">
+        <div class="metric-label">Humidity &amp; dew point</div>
+        <div class="metric-value" id="humidity-value">--%</div>
+        <div class="metric-sub" id="dew-point">Dew point --°</div>
+      </div>
+
+      <div class="metric-cell">
+        <div class="metric-label">Pressure</div>
+        <div class="metric-value" id="pressure-value">-- hPa</div>
+        <div class="metric-sub" id="pressure-desc">--</div>
+      </div>
+
+      <div class="metric-cell">
+        <div class="metric-label">Visibility</div>
+        <div class="metric-value" id="visibility-value">--</div>
+        <div class="metric-sub" id="visibility-desc">--</div>
+      </div>
+
+      <div class="metric-cell">
+        <div class="metric-label">Cloud cover</div>
+        <div class="metric-value" id="cloud-value">--%</div>
+        <div class="metric-sub" id="cloud-desc">--</div>
+      </div>
+    </section>
+
+    <!-- 24-Hour Forecast -->
+    <section class="panel hourly-section">
+      <div class="section-head">
+        <h2>24-hour forecast</h2>
+        <div class="chart-tabs" role="tablist" aria-label="Hourly metric">
+          <button class="tab-btn active" data-chart="temp" role="tab" aria-selected="true">Temperature</button>
+          <button class="tab-btn" data-chart="precip" role="tab" aria-selected="false">Rain chance</button>
+          <button class="tab-btn" data-chart="wind" role="tab" aria-selected="false">Wind</button>
+        </div>
+      </div>
+      <div class="chart-container">
+        <svg id="hourly-chart" class="hourly-chart" viewBox="0 0 800 160" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+      <div id="hourly-strip" class="hourly-strip"></div>
+    </section>
+
+    <!-- Bottom Row: 7-Day Outlook + Air Quality & Guidance -->
+    <section class="grid-bottom">
+      <article class="panel forecast-card">
+        <div class="section-head">
+          <h2>7-day outlook</h2>
+          <span class="station-tick" id="coords-tick">--</span>
+        </div>
+        <div id="daily-list" class="daily-list"></div>
+        <div id="day-detail-drawer" class="day-detail-drawer hidden"></div>
+      </article>
+
+      <div class="side-stack">
+        <article class="panel aqi-card">
+          <div class="section-head">
+            <h2>Air quality (US AQI)</h2>
+            <span class="station-tick" id="aqi-station-tick">--</span>
+          </div>
+          <div class="aqi-hero">
+            <div class="aqi-score-ring" id="aqi-ring">
+              <span id="aqi-value">--</span>
+              <small>AQI</small>
+            </div>
+            <div>
+              <h3 id="aqi-category">--</h3>
+              <p id="aqi-advice" class="muted small">--</p>
+            </div>
+          </div>
+          <div class="pollutants-grid" id="pollutants-grid"></div>
+        </article>
+
+        <article class="panel insights-card">
+          <div class="section-head">
+            <h2>Daily guidance</h2>
+            <span class="station-tick" id="guidance-tick">--</span>
+          </div>
+          <div id="insights-list" class="insights-list"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Weather &amp; air quality data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span>
+    <span class="station-tick">Updated <strong id="last-updated">--</strong></span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
