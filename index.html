@@ -53,6 +53,12 @@
         <button id="unit-c" class="unit-btn active" data-unit="C">°C</button>
         <button id="unit-f" class="unit-btn" data-unit="F">°F</button>
       </div>
+      <button id="share-btn" class="icon-pill" title="Copy shareable link" aria-label="Copy shareable link">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+          <path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/>
+        </svg>
+      </button>
       <button id="refresh-btn" class="icon-pill" title="Refresh data" aria-label="Refresh data">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>
@@ -216,6 +222,7 @@
         </div>
       </div>
       <div class="chart-container">
+        <div id="hourly-tooltip" class="chart-tooltip hidden" aria-hidden="true"></div>
         <svg id="hourly-chart" class="hourly-chart" viewBox="0 0 800 160" preserveAspectRatio="xMidYMid meet"></svg>
       </div>
       <div id="hourly-strip" class="hourly-strip"></div>
@@ -243,6 +250,7 @@
       </div>
       <p id="history-summary" class="muted small history-summary">Comparing today with the same date last year…</p>
       <div class="chart-container">
+        <div id="history-tooltip" class="chart-tooltip hidden" aria-hidden="true"></div>
         <svg id="history-chart" class="hourly-chart" viewBox="0 0 800 160" preserveAspectRatio="xMidYMid meet"></svg>
       </div>
     </section>
@@ -275,6 +283,7 @@
             </div>
           </div>
           <div class="pollutants-grid" id="pollutants-grid"></div>
+          <div class="pollen-row" id="pollen-row"></div>
         </article>
 
         <article class="panel insights-card">
@@ -312,11 +321,54 @@
         <button type="submit" class="assistant-send">Ask</button>
       </form>
     </section>
+
+    <!-- City Comparison & Custom Alerts -->
+    <section class="grid-bottom">
+      <article class="panel compare-section" aria-label="Compare two cities">
+        <div class="section-head">
+          <h2>Compare cities</h2>
+          <span class="station-tick">Side-by-side</span>
+        </div>
+        <div class="compare-controls">
+          <select id="compare-a" aria-label="First city to compare"></select>
+          <span class="muted small">vs</span>
+          <select id="compare-b" aria-label="Second city to compare"></select>
+        </div>
+        <div id="compare-grid" class="compare-grid"></div>
+      </article>
+
+      <article class="panel alerts-config-section" aria-label="Custom alert thresholds">
+        <div class="section-head">
+          <h2>Alert thresholds</h2>
+          <span class="station-tick">Saved locally</span>
+        </div>
+        <form id="thresholds-form" class="thresholds-form">
+          <label>
+            <span class="muted small">AQI limit</span>
+            <input id="thresh-aqi" type="number" min="25" max="400" step="5" />
+          </label>
+          <label>
+            <span class="muted small">Rain % limit</span>
+            <input id="thresh-rain" type="number" min="10" max="100" step="5" />
+          </label>
+          <label>
+            <span class="muted small">Heat limit (°C)</span>
+            <input id="thresh-heat" type="number" min="20" max="50" step="1" />
+          </label>
+          <button type="submit" class="assistant-send">Save</button>
+        </form>
+      </article>
+    </section>
   </main>
 
   <footer class="footer">
     <span>Weather &amp; air quality data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span>
-    <span class="station-tick">Updated <strong id="last-updated">--</strong></span>
+    <div class="footer-actions">
+      <button type="button" id="export-csv-btn" class="city-chip">Export CSV</button>
+      <button type="button" id="export-json-btn" class="city-chip">Export JSON</button>
+      <button type="button" id="print-btn" class="city-chip">Print report</button>
+      <span class="station-tick">Updated <strong id="last-updated">--</strong></span>
+    </div>
   </footer>
 
   <script src="app.js"></script>

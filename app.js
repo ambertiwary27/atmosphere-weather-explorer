@@ -40,6 +40,7 @@ const state = {
   aqi: null,
   selectedDayIdx: null,
   lastFetchedAt: null,
+  thresholds: JSON.parse(localStorage.getItem("atmos_thresholds") || "null") || { aqi: 150, rain: 60, heat: 38 },
 };
 
 const API_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -217,13 +218,13 @@ async function fetchWeatherAndAqi(city, forceRefresh = false) {
   const weatherUrl =
     `https://api.open-meteo.com/v1/forecast?latitude=${city.latitude}&longitude=${city.longitude}` +
     `&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,cloud_cover,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m` +
-    `&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m,uv_index,visibility,dew_point_2m,is_day` +
+    `&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m,uv_index,visibility,dew_point_2m,is_day,surface_pressure` +
     `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max` +
     `&timezone=auto&forecast_days=7`;
 
   const aqiUrl =
     `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${city.latitude}&longitude=${city.longitude}` +
-    `&current=us_aqi,pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone&timezone=auto`;
+    `&current=us_aqi,pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone,dust,alder_pollen,birch_pollen,grass_pollen,ragweed_pollen&timezone=auto`;
 
   const [weather, aqi] = await Promise.all([
     fetchJsonCached(`atmos_w_${coordKey}`, weatherUrl, ttl),
@@ -303,15 +304,16 @@ function renderWeatherAlerts() {
   const hIdx = findCurrentHourIndex();
   const uv = hourly.uv_index[hIdx] ?? 0;
   const aqi = state.aqi?.current?.us_aqi ?? 0;
+  const t = state.thresholds;
   const alerts = [];
 
-  if (cur.temperature_2m >= 38) {
-    alerts.push(`Extreme heat (${formatTemp(cur.temperature_2m)}) — stay hydrated and avoid midday sun.`);
+  if (cur.temperature_2m >= t.heat) {
+    alerts.push(`Heat above ${t.heat}°C (${formatTemp(cur.temperature_2m)}) — stay hydrated.`);
   } else if (cur.temperature_2m <= 0) {
     alerts.push(`Freezing temperature (${formatTemp(cur.temperature_2m)}) — watch for ice on roads.`);
   }
-  if ((daily.precipitation_sum[0] ?? 0) >= 20 || [65, 82, 95, 96, 99].includes(cur.weather_code)) {
-    alerts.push("Heavy rain or storm activity expected today — plan indoor travel where possible.");
+  if ((daily.precipitation_probability_max[0] ?? 0) >= t.rain || (daily.precipitation_sum[0] ?? 0) >= 20 || [65, 82, 95, 96, 99].includes(cur.weather_code)) {
+    alerts.push(`Rain risk ${daily.precipitation_probability_max[0] ?? 0}% (${(daily.precipitation_sum[0] ?? 0).toFixed(1)} mm) — plan accordingly.`);
   }
   if (cur.wind_gusts_10m >= 50 || cur.wind_speed_10m >= 40) {
     alerts.push(`Strong wind gusts (${formatSpeed(cur.wind_gusts_10m)}) — secure loose outdoor items.`);
@@ -319,8 +321,8 @@ function renderWeatherAlerts() {
   if (cur.is_day && uv >= 8) {
     alerts.push(`Very high UV index (${uv.toFixed(1)}) — use SPF 30+ sunscreen and shade.`);
   }
-  if (aqi >= 151) {
-    alerts.push(`Poor air quality (${Math.round(aqi)} US AQI) — limit prolonged outdoor exertion.`);
+  if (aqi >= t.aqi) {
+    alerts.push(`Air quality above ${t.aqi} (${Math.round(aqi)} US AQI) — limit prolonged outdoor exertion.`);
   }
 
   if (!alerts.length) {
@@ -346,6 +348,7 @@ function renderAll() {
   renderDaily();
   renderAqi();
   renderInsights();
+  renderCompareSelectors();
   updateRadarCenter(state.currentCity);
   if (historyState.visible) loadHistoryData();
   const updated = new Date(state.lastFetchedAt || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -515,7 +518,11 @@ function renderMetrics() {
 
   const p = Math.round(cur.surface_pressure);
   $("pressure-value").textContent = `${p} hPa`;
-  $("pressure-desc").textContent = p >= 1018 ? "High pressure" : p <= 1005 ? "Low pressure" : "Steady pressure";
+  const pSeries = hourly.surface_pressure || [];
+  const pPrev = hIdx >= 6 ? pSeries[hIdx - 6] : pSeries[0];
+  const pDelta = pPrev != null ? Math.round(cur.surface_pressure - pPrev) : 0;
+  const pTrend = pDelta >= 2 ? `Rising (+${pDelta} hPa / 6h)` : pDelta <= -2 ? `Falling (${pDelta} hPa / 6h)` : "Steady (6h)";
+  $("pressure-desc").textContent = pTrend;
 
   const vis = hourly.visibility[hIdx];
   $("visibility-value").textContent = formatDistance(vis);
@@ -601,6 +608,32 @@ function renderHourlyChart(hours) {
     <path d="${linePath}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
     ${labelsSvg}
   `;
+  attachChartTooltip(svg, $("hourly-tooltip"), points, (p) => `${p.time} · ${Math.round(p.v)}${suffix}`);
+}
+
+function attachChartTooltip(svgEl, tooltipEl, points, formatFn) {
+  if (!svgEl || !tooltipEl || !points.length) return;
+  const handleMove = (clientX) => {
+    const rect = svgEl.getBoundingClientRect();
+    if (!rect.width) return;
+    const relX = ((clientX - rect.left) / rect.width) * 800;
+    let nearest = points[0];
+    let minDist = Infinity;
+    points.forEach((pt) => {
+      const d = Math.abs(pt.x - relX);
+      if (d < minDist) {
+        minDist = d;
+        nearest = pt;
+      }
+    });
+    tooltipEl.textContent = formatFn(nearest);
+    tooltipEl.classList.remove("hidden");
+  };
+  svgEl.onpointermove = (e) => handleMove(e.clientX);
+  svgEl.ontouchstart = (e) => {
+    if (e.touches[0]) handleMove(e.touches[0].clientX);
+  };
+  svgEl.onpointerleave = () => tooltipEl.classList.add("hidden");
 }
 
 function renderDaily() {
@@ -722,6 +755,22 @@ function renderAqi() {
     `;
     grid.appendChild(item);
   });
+
+  const pollenItems = [
+    { name: "Dust", val: aqiData.dust },
+    { name: "Grass pollen", val: aqiData.grass_pollen },
+    { name: "Birch", val: aqiData.birch_pollen },
+    { name: "Alder", val: aqiData.alder_pollen },
+    { name: "Ragweed", val: aqiData.ragweed_pollen },
+  ];
+  $("pollen-row").innerHTML = pollenItems
+    .map(
+      (item) =>
+        `<span><span class="muted">${item.name}:</span> <strong>${
+          item.val != null ? `${item.val.toFixed(1)}` : "N/A"
+        }</strong></span>`
+    )
+    .join("");
 }
 
 // --- Live Radar Map (Feature 6: Lazy-loaded Leaflet + RainViewer) ---
@@ -930,6 +979,61 @@ function renderHistorySection() {
     <text x="${padX}" y="${H - 3}" fill="var(--muted)" font-size="10" font-family="JetBrains Mono, monospace">${times[0].slice(5)}</text>
     <text x="${W - padX}" y="${H - 3}" text-anchor="end" fill="var(--muted)" font-size="10" font-family="JetBrains Mono, monospace">${times[times.length - 1].slice(5)}</text>
   `;
+  const histPoints = times.map((t, i) => ({
+    x: padX + (i / Math.max(1, times.length - 1)) * (W - padX * 2),
+    date: t,
+    hi: Math.round(uMaxs[i]),
+    lo: Math.round(uMins[i]),
+  }));
+  attachChartTooltip(svg, $("history-tooltip"), histPoints, (p) => `${p.date} · High ${p.hi}° / Low ${p.lo}°`);
+}
+
+function renderCompareSelectors() {
+  const selA = $("compare-a");
+  const selB = $("compare-b");
+  if (!selA || !selB) return;
+  const pool = [...state.favorites];
+  if (state.currentCity && !isCitySaved(state.currentCity)) {
+    pool.unshift(state.currentCity);
+  }
+  const prevA = selA.value;
+  const prevB = selB.value;
+  const optionsHtml = pool.map((c, idx) => `<option value="${idx}">${c.name}</option>`).join("");
+  selA.innerHTML = optionsHtml;
+  selB.innerHTML = optionsHtml;
+  selA.value = prevA && pool[Number(prevA)] ? prevA : "0";
+  selB.value = prevB && pool[Number(prevB)] ? prevB : String(Math.min(1, pool.length - 1));
+  loadComparison(pool);
+}
+
+async function loadComparison(pool) {
+  const selA = $("compare-a");
+  const selB = $("compare-b");
+  const grid = $("compare-grid");
+  if (!selA || !selB || !grid || !pool.length) return;
+  const cityA = pool[Number(selA.value)] || pool[0];
+  const cityB = pool[Number(selB.value)] || pool[0];
+
+  try {
+    const [resA, resB] = await Promise.all([fetchWeatherAndAqi(cityA), fetchWeatherAndAqi(cityB)]);
+    const renderCol = (city, { weather, aqi }) => {
+      const cur = weather.current;
+      const d = weather.daily;
+      const score = Math.round(aqi?.current?.us_aqi ?? 0);
+      return `
+        <div class="compare-col">
+          <strong>${city.name}</strong>
+          <div>Temp: <strong>${formatTemp(cur.temperature_2m)}</strong> (feels ${formatTemp(cur.apparent_temperature)})</div>
+          <div>7-day: ${formatTemp(Math.min(...d.temperature_2m_min))} – ${formatTemp(Math.max(...d.temperature_2m_max))}</div>
+          <div>Wind: ${formatSpeed(cur.wind_speed_10m)} · Rain: ${d.precipitation_probability_max[0] ?? 0}%</div>
+          <div>US AQI: <strong>${score}</strong> (${getAqiCategory(score).label})</div>
+        </div>
+      `;
+    };
+    grid.innerHTML = renderCol(cityA, resA) + renderCol(cityB, resB);
+  } catch {
+    grid.innerHTML = `<div class="muted small">Comparison unavailable offline.</div>`;
+  }
 }
 
 function setupHistoryObserver() {
@@ -1339,9 +1443,86 @@ function setupEventListeners() {
   document.querySelectorAll(".assistant-chip").forEach((chip) => {
     chip.addEventListener("click", () => askAssistant(chip.dataset.q || chip.textContent));
   });
+
+  $("compare-a").addEventListener("change", () => renderCompareSelectors());
+  $("compare-b").addEventListener("change", () => renderCompareSelectors());
+
+  $("thresh-aqi").value = state.thresholds.aqi;
+  $("thresh-rain").value = state.thresholds.rain;
+  $("thresh-heat").value = state.thresholds.heat;
+  $("thresholds-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    state.thresholds = {
+      aqi: Number($("thresh-aqi").value) || 150,
+      rain: Number($("thresh-rain").value) || 60,
+      heat: Number($("thresh-heat").value) || 38,
+    };
+    localStorage.setItem("atmos_thresholds", JSON.stringify(state.thresholds));
+    if (state.weather) renderWeatherAlerts();
+    showBanner("Alert thresholds saved.");
+  });
+
+  $("share-btn").addEventListener("click", async () => {
+    if (!state.currentCity) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("name", state.currentCity.name);
+    url.searchParams.set("lat", state.currentCity.latitude.toFixed(4));
+    url.searchParams.set("lon", state.currentCity.longitude.toFixed(4));
+    url.searchParams.set("unit", state.unit);
+    try {
+      await navigator.clipboard.writeText(url.toString());
+      showBanner("Shareable city link copied to clipboard.");
+    } catch {
+      window.history.replaceState({}, "", url.toString());
+      showBanner("Shareable URL updated in your address bar.");
+    }
+  });
+
+  const downloadFile = (filename, content, mime) => {
+    const blob = new Blob([content], { type: mime });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  $("export-csv-btn").addEventListener("click", () => {
+    if (!state.weather || !state.currentCity) return;
+    const d = state.weather.daily;
+    const rows = [["Date", "Min_C", "Max_C", "Rain_Prob_Pct", "Precip_mm", "Max_UV"]];
+    d.time.forEach((dt, i) => {
+      rows.push([dt, d.temperature_2m_min[i], d.temperature_2m_max[i], d.precipitation_probability_max[i], d.precipitation_sum[i], d.uv_index_max[i]]);
+    });
+    downloadFile(`${state.currentCity.name.toLowerCase().replace(/\s+/g, "-")}-7day.csv`, rows.map((r) => r.join(",")).join("\n"), "text/csv");
+  });
+
+  $("export-json-btn").addEventListener("click", () => {
+    if (!state.weather || !state.currentCity) return;
+    downloadFile(
+      `${state.currentCity.name.toLowerCase().replace(/\s+/g, "-")}-weather.json`,
+      JSON.stringify({ city: state.currentCity, weather: state.weather, aqi: state.aqi }, null, 2),
+      "application/json"
+    );
+  });
+
+  $("print-btn").addEventListener("click", () => window.print());
 }
 
 function init() {
+  const params = new URLSearchParams(window.location.search);
+  const urlUnit = params.get("unit");
+  if (urlUnit === "C" || urlUnit === "F") {
+    state.unit = urlUnit;
+    localStorage.setItem("atmos_unit", urlUnit);
+  }
+  const urlLat = parseFloat(params.get("lat"));
+  const urlLon = parseFloat(params.get("lon"));
+  const urlName = params.get("name");
+  if (!Number.isNaN(urlLat) && !Number.isNaN(urlLon) && urlName) {
+    state.currentCity = { name: urlName, admin1: "", country: "", latitude: urlLat, longitude: urlLon };
+  }
+
   applyTheme(state.theme);
   setupEventListeners();
   setupRadarObserver();

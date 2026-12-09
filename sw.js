@@ -1,4 +1,4 @@
-const CACHE_NAME = "atmosphere-shell-v1";
+const CACHE_NAME = "atmosphere-shell-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -30,10 +30,12 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(event.request)
       .then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
         return res;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => caches.match(event.request, { ignoreSearch: true }))
   );
 });
