@@ -362,15 +362,15 @@ function buildHeroTakeaway(cur, daily, aqiScore, wmoLabel) {
 
   const rainProb = daily.precipitation_probability_max[0] ?? 0;
   if (rainProb >= 50) {
-    parts.push(`Rain likely (${rainProb}% chance) — bring a jacket or umbrella.`);
+    parts.push(`Rain likely (${rainProb}% chance). Bring a jacket or umbrella.`);
   } else if (aqiScore > 150) {
-    parts.push(`Air quality is unhealthy (${aqiScore} AQI) — limit outdoor exertion.`);
+    parts.push(`Air quality is unhealthy (${aqiScore} AQI). Limit outdoor exertion.`);
   } else if (aqiScore > 100) {
     parts.push(`Air quality is unhealthy for sensitive groups (${aqiScore} AQI).`);
   } else if (cur.temperature_2m <= 12) {
-    parts.push("Cool air — wear a warm layer.");
+    parts.push("Cool air. Wear a warm layer.");
   } else if (cur.temperature_2m >= 32) {
-    parts.push("Hot conditions — stay hydrated.");
+    parts.push("Hot conditions. Stay hydrated.");
   } else {
     parts.push("Comfortable conditions outdoors.");
   }
@@ -398,7 +398,7 @@ function renderHero() {
   });
   const coords = formatCoords(city);
   $("local-time").textContent = `${coords} · ${localNow}`;
-  $("coords-tick").textContent = coords;
+  $("coords-tick").textContent = "Next 7 days";
   $("aqi-station-tick").textContent = `US AQI · ${localNow.split(" ").pop()}`;
   $("guidance-tick").textContent = cur.is_day ? "Daytime" : "Nighttime";
 
@@ -763,11 +763,11 @@ function renderAqi() {
     { name: "Alder", val: aqiData.alder_pollen },
     { name: "Ragweed", val: aqiData.ragweed_pollen },
   ];
-  $("pollen-row").innerHTML = pollenItems
+    $("pollen-row").innerHTML = pollenItems
     .map(
       (item) =>
         `<span><span class="muted">${item.name}:</span> <strong>${
-          item.val != null ? `${item.val.toFixed(1)}` : "N/A"
+          item.val != null ? `${item.val.toFixed(1)}${item.name === "Dust" ? " µg/m³" : ""}` : "N/A"
         }</strong></span>`
     )
     .join("");
@@ -934,9 +934,9 @@ function renderHistorySection() {
     const sign = diffDisp > 0 ? "+" : "";
     const unitChar = state.unit === "F" ? "°F" : "°C";
     $("history-comparison-tick").textContent = `${sign}${diffDisp}${unitChar} vs ${lyStr}`;
-    $("history-summary").textContent = `Today's high (${formatTemp(todayMax)}) is ${
+    $("history-summary").innerHTML = `Today's high (${formatTemp(todayMax)}) is ${
       diffDisp === 0 ? "the same as" : `${Math.abs(diffDisp)}${unitChar} ${diffDisp > 0 ? "warmer than" : "cooler than"}`
-    } ${lyStr} (${formatTemp(lyMax)}).`;
+    } <span class="nowrap">${lyStr}</span> (${formatTemp(lyMax)}).`;
   } else {
     $("history-comparison-tick").textContent = "30-day archive";
     $("history-summary").textContent = "Past 30 days daily high and low temperatures.";
@@ -1444,18 +1444,33 @@ function setupEventListeners() {
     chip.addEventListener("click", () => askAssistant(chip.dataset.q || chip.textContent));
   });
 
-  $("compare-a").addEventListener("change", () => renderCompareSelectors());
-  $("compare-b").addEventListener("change", () => renderCompareSelectors());
+  $("compare-a").addEventListener("change", () => {
+    const pool = [...state.favorites];
+    if (state.currentCity && !isCitySaved(state.currentCity)) pool.unshift(state.currentCity);
+    loadComparison(pool);
+  });
+  $("compare-b").addEventListener("change", () => {
+    const pool = [...state.favorites];
+    if (state.currentCity && !isCitySaved(state.currentCity)) pool.unshift(state.currentCity);
+    loadComparison(pool);
+  });
 
-  $("thresh-aqi").value = state.thresholds.aqi;
-  $("thresh-rain").value = state.thresholds.rain;
-  $("thresh-heat").value = state.thresholds.heat;
+  const syncThresholdInputs = () => {
+    $("thresh-aqi").value = state.thresholds.aqi;
+    $("thresh-rain").value = state.thresholds.rain;
+    $("thresh-heat-label").textContent = `Heat limit (°${state.unit})`;
+    $("thresh-heat").value = state.unit === "F" ? Math.round((state.thresholds.heat * 9) / 5 + 32) : state.thresholds.heat;
+  };
+  syncThresholdInputs();
+
   $("thresholds-form").addEventListener("submit", (e) => {
     e.preventDefault();
+    const rawHeat = Number($("thresh-heat").value) || (state.unit === "F" ? 100 : 38);
+    const heatC = state.unit === "F" ? Math.round(((rawHeat - 32) * 5) / 9) : rawHeat;
     state.thresholds = {
       aqi: Number($("thresh-aqi").value) || 150,
       rain: Number($("thresh-rain").value) || 60,
-      heat: Number($("thresh-heat").value) || 38,
+      heat: heatC,
     };
     localStorage.setItem("atmos_thresholds", JSON.stringify(state.thresholds));
     if (state.weather) renderWeatherAlerts();

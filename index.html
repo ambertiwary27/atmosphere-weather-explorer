@@ -260,7 +260,7 @@
       <article class="panel forecast-card">
         <div class="section-head">
           <h2>7-day outlook</h2>
-          <span class="station-tick" id="coords-tick">--</span>
+          <span class="station-tick" id="coords-tick">Next 7 days</span>
         </div>
         <div id="daily-list" class="daily-list"></div>
         <div id="day-detail-drawer" class="day-detail-drawer hidden"></div>
@@ -300,12 +300,12 @@
     <section class="panel assistant-section" aria-label="Weather assistant">
       <div class="section-head">
         <h2>Ask about the forecast</h2>
-        <span class="station-tick">Local rule engine</span>
+        <span class="station-tick">Forecast Q&amp;A</span>
       </div>
       <div class="assistant-chips" role="group" aria-label="Suggested questions">
-        <button type="button" class="city-chip assistant-chip" data-q="Do I need an umbrella tomorrow?">Umbrella tomorrow?</button>
-        <button type="button" class="city-chip assistant-chip" data-q="Best time to run today?">Best time to run?</button>
-        <button type="button" class="city-chip assistant-chip" data-q="What is the air quality right now?">Current AQI?</button>
+        <button type="button" class="prompt-chip assistant-chip" data-q="Do I need an umbrella tomorrow?">Umbrella tomorrow?</button>
+        <button type="button" class="prompt-chip assistant-chip" data-q="Best time to run today?">Best time to run?</button>
+        <button type="button" class="prompt-chip assistant-chip" data-q="What is the air quality right now?">Current AQI?</button>
       </div>
       <div id="assistant-log" class="assistant-log" aria-live="polite">
         <div class="assistant-msg assistant-bot">Ask about rain, temperature, UV, air quality, or the best window for running, cycling, or photography.</div>
@@ -314,7 +314,7 @@
         <input
           id="assistant-input"
           type="text"
-          placeholder="Ask a question about this forecast…"
+          placeholder="Ask about rain, wind, AQI…"
           autocomplete="off"
           aria-label="Ask a weather question"
         />
@@ -323,7 +323,7 @@
     </section>
 
     <!-- City Comparison & Custom Alerts -->
-    <section class="grid-bottom">
+    <section class="grid-bottom grid-equal">
       <article class="panel compare-section" aria-label="Compare two cities">
         <div class="section-head">
           <h2>Compare cities</h2>
@@ -352,8 +352,8 @@
             <input id="thresh-rain" type="number" min="10" max="100" step="5" />
           </label>
           <label>
-            <span class="muted small">Heat limit (°C)</span>
-            <input id="thresh-heat" type="number" min="20" max="50" step="1" />
+            <span class="muted small" id="thresh-heat-label">Heat limit (°C)</span>
+            <input id="thresh-heat" type="number" min="20" max="125" step="1" />
           </label>
           <button type="submit" class="assistant-send">Save</button>
         </form>
@@ -364,9 +364,9 @@
   <footer class="footer">
     <span>Weather &amp; air quality data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span>
     <div class="footer-actions">
-      <button type="button" id="export-csv-btn" class="city-chip">Export CSV</button>
-      <button type="button" id="export-json-btn" class="city-chip">Export JSON</button>
-      <button type="button" id="print-btn" class="city-chip">Print report</button>
+      <button type="button" id="export-csv-btn" class="footer-btn">Export CSV</button>
+      <button type="button" id="export-json-btn" class="footer-btn">Export JSON</button>
+      <button type="button" id="print-btn" class="footer-btn">Print report</button>
       <span class="station-tick">Updated <strong id="last-updated">--</strong></span>
     </div>
   </footer>
