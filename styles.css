@@ -187,7 +187,8 @@ button:active {
   border-bottom: none;
 }
 
-.search-dropdown li:hover {
+.search-dropdown li:hover,
+.search-dropdown li.highlighted {
   background: var(--surface-alt);
 }
 
@@ -307,6 +308,59 @@ button:active {
   border: 1px solid var(--accent);
   color: var(--text);
   font-size: 0.9rem;
+}
+
+.weather-alerts {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius-inner);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.weather-alerts svg {
+  color: var(--accent);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Dynamic Weather Themes (Feature 4) */
+body[data-period="night"][data-theme="light"] {
+  --bg: #ebedf0;
+  --surface: #f9fafb;
+  --border: #d4d8de;
+}
+
+body[data-weather="rain"] {
+  --accent: #2563eb;
+  --accent-soft: rgba(37, 99, 235, 0.1);
+}
+
+body[data-weather="snow"] {
+  --accent: #0284c7;
+  --accent-soft: rgba(2, 132, 199, 0.1);
+}
+
+body[data-weather="storm"] {
+  --accent: #b91c1c;
+  --accent-soft: rgba(185, 28, 28, 0.12);
+}
+
+body[data-weather="fog"],
+body[data-weather="cloudy"] {
+  --accent: #475569;
+  --accent-soft: rgba(71, 85, 105, 0.1);
+}
+
+[data-theme="dark"] body[data-weather="fog"],
+body[data-theme="dark"][data-weather="fog"],
+body[data-theme="dark"][data-weather="cloudy"] {
+  --accent: #94a3b8;
+  --accent-soft: rgba(148, 163, 184, 0.14);
 }
 
 .panel {
@@ -507,6 +561,25 @@ button:active {
 .sun-times strong {
   font-size: 0.96rem;
   font-weight: 600;
+}
+
+.celestial-extra {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  margin-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 0.84rem;
+}
+
+.celestial-extra span {
+  display: block;
+  font-size: 0.78rem;
+}
+
+.history-summary {
+  margin-bottom: 12px;
 }
 
 .text-right {
@@ -876,6 +949,37 @@ button:active {
   background: var(--accent);
 }
 
+.pollutant-level {
+  font-size: 0.72rem;
+  font-weight: 500;
+  margin-top: 4px;
+}
+
+/* Radar Map */
+.radar-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.radar-map {
+  width: 100%;
+  height: 300px;
+  border-radius: var(--radius-inner);
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  overflow: hidden;
+  position: relative;
+}
+
+.radar-placeholder {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  text-align: center;
+}
+
 /* Guidance */
 .insights-list {
   display: flex;
@@ -910,6 +1014,83 @@ button:active {
 .insight-desc {
   font-size: 0.82rem;
   color: var(--muted);
+}
+
+.activity-score {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--accent);
+  margin-left: 6px;
+}
+
+/* Weather Assistant */
+.assistant-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.assistant-log {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 200px;
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-inner);
+  background: var(--surface-alt);
+  margin-bottom: 12px;
+}
+
+.assistant-msg {
+  font-size: 0.88rem;
+  line-height: 1.45;
+  padding: 8px 12px;
+  border-radius: var(--radius-inner);
+  max-width: 90%;
+}
+
+.assistant-user {
+  align-self: flex-end;
+  background: var(--text);
+  color: var(--bg);
+}
+
+.assistant-bot {
+  align-self: flex-start;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.assistant-form {
+  display: flex;
+  gap: 8px;
+}
+
+.assistant-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-inner);
+  background: var(--surface);
+  font-size: 0.92rem;
+}
+
+.assistant-send {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-inner);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 500;
+  font-size: 0.9rem;
+  cursor: pointer;
 }
 
 .footer {

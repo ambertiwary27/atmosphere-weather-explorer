@@ -4,7 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Atmosphere — Weather &amp; Air Quality</title>
-  <meta name="description" content="Weather conditions, 24-hour forecast, 7-day outlook, and air quality powered by Open-Meteo." />
+  <meta name="description" content="Weather conditions, 24-hour forecast, 7-day outlook, live radar, historical trends, and air quality powered by Open-Meteo." />
+  <meta name="theme-color" content="#d94e28" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -31,6 +34,9 @@
           placeholder="Search city…"
           autocomplete="off"
           aria-label="Search city"
+          aria-autocomplete="list"
+          aria-controls="search-results"
+          aria-expanded="false"
         />
         <button id="geo-btn" class="icon-btn" title="Use current location" aria-label="Use current location">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -66,6 +72,7 @@
 
   <main class="dashboard" id="dashboard">
     <div id="status-banner" class="status-banner hidden" role="status" aria-live="polite"></div>
+    <div id="weather-alerts" class="weather-alerts hidden" role="region" aria-label="Weather alerts"></div>
 
     <!-- Top Row: Current Conditions + Sun & Daylight -->
     <section class="grid-top">
@@ -133,6 +140,16 @@
           <div class="text-right">
             <span class="muted">Sunset</span>
             <strong id="sunset-time">--:--</strong>
+          </div>
+        </div>
+        <div class="celestial-extra">
+          <div>
+            <span class="muted">Golden hour</span>
+            <strong id="golden-hour">--:--</strong>
+          </div>
+          <div class="text-right">
+            <span class="muted">Moon phase</span>
+            <strong id="moon-phase">--</strong>
           </div>
         </div>
       </article>
@@ -204,6 +221,32 @@
       <div id="hourly-strip" class="hourly-strip"></div>
     </section>
 
+    <!-- Live Radar Map (Feature 6) -->
+    <section class="panel radar-section" id="radar-section" aria-label="Live precipitation radar">
+      <div class="section-head">
+        <h2>Live precipitation radar</h2>
+        <div class="radar-controls">
+          <span class="station-tick" id="radar-time">Loading radar…</span>
+          <button id="radar-play-btn" class="tab-btn active" type="button" aria-label="Play or pause radar animation">Play</button>
+        </div>
+      </div>
+      <div id="radar-map" class="radar-map" role="region" aria-label="Interactive precipitation radar map">
+        <div class="muted small radar-placeholder">Radar map loads when scrolled into view…</div>
+      </div>
+    </section>
+
+    <!-- Historical Comparison (Feature 8) -->
+    <section class="panel history-section" id="history-section" aria-label="Historical temperature comparison">
+      <div class="section-head">
+        <h2>30-day trend &amp; last year</h2>
+        <span class="station-tick" id="history-comparison-tick">Loading archive…</span>
+      </div>
+      <p id="history-summary" class="muted small history-summary">Comparing today with the same date last year…</p>
+      <div class="chart-container">
+        <svg id="history-chart" class="hourly-chart" viewBox="0 0 800 160" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+    </section>
+
     <!-- Bottom Row: 7-Day Outlook + Air Quality & Guidance -->
     <section class="grid-bottom">
       <article class="panel forecast-card">
@@ -236,12 +279,38 @@
 
         <article class="panel insights-card">
           <div class="section-head">
-            <h2>Daily guidance</h2>
+            <h2>Activity windows</h2>
             <span class="station-tick" id="guidance-tick">--</span>
           </div>
           <div id="insights-list" class="insights-list"></div>
         </article>
       </div>
+    </section>
+
+    <!-- Weather Assistant (Feature 12) -->
+    <section class="panel assistant-section" aria-label="Weather assistant">
+      <div class="section-head">
+        <h2>Ask about the forecast</h2>
+        <span class="station-tick">Local rule engine</span>
+      </div>
+      <div class="assistant-chips" role="group" aria-label="Suggested questions">
+        <button type="button" class="city-chip assistant-chip" data-q="Do I need an umbrella tomorrow?">Umbrella tomorrow?</button>
+        <button type="button" class="city-chip assistant-chip" data-q="Best time to run today?">Best time to run?</button>
+        <button type="button" class="city-chip assistant-chip" data-q="What is the air quality right now?">Current AQI?</button>
+      </div>
+      <div id="assistant-log" class="assistant-log" aria-live="polite">
+        <div class="assistant-msg assistant-bot">Ask about rain, temperature, UV, air quality, or the best window for running, cycling, or photography.</div>
+      </div>
+      <form id="assistant-form" class="assistant-form">
+        <input
+          id="assistant-input"
+          type="text"
+          placeholder="Ask a question about this forecast…"
+          autocomplete="off"
+          aria-label="Ask a weather question"
+        />
+        <button type="submit" class="assistant-send">Ask</button>
+      </form>
     </section>
   </main>
 
